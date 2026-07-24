@@ -1,119 +1,20 @@
-<!DOCTYPE html>
-<html>
-<head>
-<title>RAPVERSE Pro</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>
-body{background:#0A0A0A;color:#fff;font-family:'Segoe UI',Arial;padding:20px 15px 80px 15px;}
-.container{max-width:700px;margin:auto;}
-h1{color:#FFD700;text-align:center;font-size:38px;} h1 span{color:#00BFFF;}
-.card{background:#111;border:1px solid #222;border-radius:20px;padding:18px;margin:15px 0;}
-.btn{background:#FFD700;color:#000;border:none;padding:15px;font-size:17px;border-radius:50px;font-weight:bold;cursor:pointer;width:100%;margin:10px 0;}
-.btn-blue{background:#00BFFF;color:#000;}
-.btn-small{background:transparent;color:#666;border:1px solid #333;padding:10px;font-size:12px;width:auto;margin:20px auto 0 auto;display:block;}
-.btn:disabled{background:#444;}
-input,textarea,select{width:100%;background:#1A1A1A;color:#fff;border:1px solid #333;border-radius:10px;padding:12px;font-size:16px;margin:8px 0;}
-textarea#lyrics{height:220px;font-family:monospace;}
-label{color:#FFD700;font-weight:bold;display:block;margin-top:10px;font-size:14px;}
-.credits{color:#00BFFF;font-size:20px;text-align:center;font-weight:bold;}
-.hidden{display:none;}
-.progress-bar{width:100%;background:#222;border-radius:10px;overflow:hidden;margin:15px 0;height:20px;}
-.progress-fill{height:100%;width:0%;background:linear-gradient(90deg, #FFD700, #00BFFF);transition: width 0.4s ease; text-align:center;color:#000;font-weight:bold;font-size:12px;line-height:20px;}
-.error{color:#FF4444;text-align:center;font-weight:bold;}
-</style>
-</head>
-<body>
-<div class="container">
-<h1>RAP<span>VERSE</span> V8.0</h1>
-<div id="loginBox" class="card"><h3>Connexion</h3><input type="email" id="email"><input type="password" id="password"><button class="btn" onclick="signup()">S'INSCRIRE +5 CRÉDITS</button><button class="btn" onclick="login()">SE CONNECTER</button></div>
-<div id="appBox" class="hidden">
-  <div class="card"><p class="credits">💎 Crédits: <span id="credits">5</span>/5</p></div>
-  <div id="createBox">
-    <div class="card"><label>Titre</label><input type="text" id="title"><label>Description</label><input type="text" id="prompt"></div>
-    <div class="card"><label>Paroles</label><textarea id="lyrics"></textarea></div>
-    <div class="card">
-      <label>STYLE MUSICAL - 50+ CHOIX</label>
-      <select id="style">
-        <option value="rap camerounais">RAP CAMEROUNAIS</option><option value="afrobeats">AFROBEATS</option><option value="bikutsi">BIKUTSI</option><option value="rap francais">RAP FRANÇAIS</option><option value="rap us">RAP US / TRAP</option><option value="drill">DRILL</option><option value="piano">AMAPIANO</option><option value="dancehall">DANCEHALL</option><option value="rnb">R&B</option><option value="gospel">GOSPEL</option><option value="pop">POP</option><option value="rock">ROCK</option><option value="lofi">LOFI</option><option value="phonk">PHONK</option>
-      </select>
-      <label>TYPE DE VOIX</label>
-      <select id="voice"><option value="male">VOIX MASCULINE</option><option value="female">VOIX FÉMININE</option></select>
-      <div style="display:flex;align-items:center;gap:10px;"><input type="checkbox" id="instrumental" checked><label for="instrumental" style="margin:0;">Générer avec Instrumental</label></div>
-    </div>
-    <div class="card"><button class="btn" id="genBtn" onclick="generate()">✨ GÉNÉRER LA MUSIQUE -1 CRÉDIT</button><div id="loadingArea" class="hidden"><div class="progress-bar"><div id="progressFill" class="progress-fill">0%</div></div><p id="status"></p></div></div>
-  </div>
-  <div id="playlistBox" class="hidden"><div class="card"><h3>📀 MA PLAYLIST</h3><div id="playlist"></div><button class="btn" onclick="showCreate()">⬅️ RETOUR</button></div></div>
-  <div class="card" style="background:transparent;border:none;"><button class="btn btn-blue" onclick="showPlaylist()">📀 VOIR MA PLAYLIST</button><button class="btn-small" onclick="logout()">Se déconnecter</button></div>
-</div>
-</div>
-<script>
-const MODEL_VERSION = "stability-ai/suno:v3.5";
-let user = JSON.parse(localStorage.getItem('rapverseUser')) || null;
-let credits = parseInt(localStorage.getItem('rapverseCredits')) || 5;
-let songs = JSON.parse(localStorage.getItem('rapverseSongs')) || [];
-let progressInterval;
-function showApp(){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('appBox').classList.remove('hidden'); document.getElementById('credits').innerText = credits; }
-function signup(){ user = {email:document.getElementById('email').value}; credits = 5; saveUser(); showApp(); }
-function login(){ user = {email:document.getElementById('email').value}; saveUser(); showApp(); }
-function logout(){ user = null; localStorage.removeItem('rapverseUser'); location.reload(); }
-function saveUser(){ localStorage.setItem('rapverseUser', JSON.stringify(user)); localStorage.setItem('rapverseCredits', credits); }
-function showPlaylist(){ document.getElementById('createBox').classList.add('hidden'); document.getElementById('playlistBox').classList.remove('hidden'); renderPlaylist(); }
-function showCreate(){ document.getElementById('playlistBox').classList.add('hidden'); document.getElementById('createBox').classList.remove('hidden'); }
-function renderPlaylist(){ const playlistDiv = document.getElementById('playlist'); if(songs.length === 0){ playlistDiv.innerHTML = "<p>Aucun son</p>"; return; } playlistDiv.innerHTML = songs.map((s,i)=>`<div class="song-item"><b>${s.title}</b><br><small>${s.style}</small><audio controls src="${s.url}"></audio><a href="${s.url}" download="${s.title}.mp3">⬇️</a></div>`).join(''); }
-const lastReset = localStorage.getItem('rapverseLastReset'); const today = new Date().toDateString(); if(lastReset!== today){ credits = 5; localStorage.setItem('rapverseCredits', 5); localStorage.setItem('rapverseLastReset', today); }
-function updateProgress(percent){ document.getElementById('progressFill').style.width = percent + '%'; document.getElementById('progressFill').innerText = percent + '%'; }
-
-async function generate(){
-  if(credits <= 0) return alert("Plus de crédits");
-  const title = document.getElementById('title').value; const prompt = document.getElementById('prompt').value; const lyrics = document.getElementById('lyrics').value;
-  if(!title ||!prompt ||!lyrics) return alert("Remplis tout");
-  credits--; saveUser(); document.getElementById('credits').innerText = credits;
-  document.getElementById('genBtn').disabled = true;
-  document.getElementById('loadingArea').classList.remove('hidden');
-  document.getElementById('status').className = "";
-  updateProgress(0);
-  let progress = 0;
-  progressInterval = setInterval(()=>{ if(progress < 90){ progress += 1.2; updateProgress(Math.floor(progress)); } }, 1000);
-  const finalPrompt = `${lyrics}\n\nDescription: ${prompt}. Style: ${document.getElementById('style').value}. Voice: ${document.getElementById('voice').value}. ${document.getElementById('instrumental').checked? 'with instrumental' : 'a cappella'}`;
-  
-  try {
-    // VERCEL FUNCTION
-    const response = await fetch("/api/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version: MODEL_VERSION, prompt: finalPrompt })
-    });
-    const prediction = await response.json(); 
-    if(prediction.detail) throw new Error(prediction.detail);
-    const result = await pollPrediction(prediction.urls.get);
-    const audioUrl = result.output;
-    clearInterval(progressInterval); updateProgress(100);
-    songs.unshift({title, url: audioUrl, style: document.getElementById('style').value, date: Date.now()}); 
-    localStorage.setItem('rapverseSongs', JSON.stringify(songs));
-    document.getElementById('status').innerHTML = `✅ "${title}" prêt!`;
-  } catch(e) { 
-    clearInterval(progressInterval);
-    document.getElementById('status').innerText = "❌ Erreur: " + e.message;
-    document.getElementById('status').className = "error";
-    credits++; saveUser(); updateProgress(0);
-  }
-  document.getElementById('genBtn').disabled = false;
-}
-
-async function pollPrediction(url){
-  let attempts = 0;
-  while(attempts < 30){
-    attempts++;
-    const res = await fetch(url);
-    const data = await res.json(); 
-    document.getElementById('status').innerText = `IA compose... ${attempts*4}s`;
-    if(data.status === "succeeded") return data; 
-    if(data.status === "failed") throw new Error(data.error);
-    await new Promise(r => setTimeout(r, 4000));
-  }
-  throw new Error("Timeout");
-}
-if(user) showApp();
-</script>
-</body>
-  </html>
+<!DOCTYPE html><html><head><title>RAPVERSE V10</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#000;color:#fff;font-family:Arial;padding:20px;text-align:center} .card{background:#111;padding:20px;border-radius:15px;margin:10px auto;max-width:500px} .btn{background:#FFD700;color:#000;border:0;padding:15px;width:100%;border-radius:10px;font-weight:bold;margin:5px 0;cursor:pointer} input,textarea{width:90%;padding:12px;background:#222;color:#fff;border:1px solid #333;border-radius:8px;margin:8px 0} h1{color:#FFD700} .hidden{display:none}</style>
+</head><body>
+<h1>RAPVERSE STUDIO</h1>
+<div id="login" class="card"><h3>🎛️ ACCÈS STUDIO</h3><input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Mot de passe"><button class="btn" onclick="signup()">S'INSCRIRE +5 CRÉDITS</button><button class="btn" onclick="login()">SE CONNECTER</button><p id="err" style="color:red"></p></div>
+<div id="app" class="card hidden"><p>💎 Crédits: <b id="cred">5</b></p><input id="title" placeholder="Titre du son"><textarea id="lyrics" placeholder="Écris tes paroles ici..." style="height:120px"></textarea><button class="btn" onclick="gen()">🔴 GÉNÉRER</button><h3>📀 MES SONS</h3><div id="songs">Chargement...</div><button class="btn" style="background:#FF4444" onclick="logout()">DÉCONNEXION</button></div>
+<script type="module">
+import { createClient } from 'https://cdn.skypack.dev/@supabase/supabase-js'
+const supabase = createClient('https://ffyobetyrxcnqalbiqkj.supabase.co','sb_publishable_qe9TxtIJokW0H7GmzsKTEw__hm0Xp34')
+let user=null;
+async function check(){const {data:{session}}=await supabase.auth.getSession();if(session){user=session.user;showApp()}}check();
+async function signup(){const {error}=await supabase.auth.signUp({email:email.value,password:pass.value});err.innerText=error?error.message:'✅ Compte créé ! Connecte-toi';}
+async function login(){const {data,error}=await supabase.auth.signInWithPassword({email:email.value,password:pass.value});if(error)err.innerText=error.message;else{user=data.user;showApp()}}
+async function logout(){await supabase.auth.signOut();location.reload()}
+async function showApp(){login.classList.add('hidden');app.classList.remove('hidden');const {data}=await supabase.from('profiles').select('credits').eq('id',user.id).single();cred.innerText=data?.credits||5;load()}
+async function gen(){const {data}=await supabase.from('profiles').select('credits').eq('id',user.id).single();if(data.credits<=0)return alert('Plus de crédits');await supabase.from('profiles').update({credits:data.credits-1}).eq('id',user.id);cred.innerText=data.credits-1;await supabase.from('songs').insert({user_id:user.id,title:title.value,url:'https://test.com/son.mp3',style:'rap'});alert('Son sauvegardé !');load()}
+async function load(){const {data}=await supabase.from('songs').select('*').eq('user_id',user.id).order('created_at',{ascending:false});songs.innerHTML=data.map(s=>`<p>🎵 ${s.title}</p>`).join('')||'<p>Aucun son</p>'}
+window.signup=signup;window.login=login;window.logout=logout;window.gen=gen;
+</script></body></html>
